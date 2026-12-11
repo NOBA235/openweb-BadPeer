@@ -1,9 +1,12 @@
 # CLAUDE.md — BadPeer Working Rules & Current State
 
 ## Current Phase
-- **Active Phase:** Phase 2 (19–22 Dec) — BadPeer's own Stage-1-conforming open agentic website (`app/`) + publisher-funded Google AI Studio proxy (15 req/hr per IP, 200 req/day hard cap, 1024 `max_tokens`) + Supabase Postgres storage adapter + Cloudflare HTTPS deploy configs.
-- **Previous Phase:** Phase 1 COMPLETE (18 Dec gate PASSED — real Chrome `PASS` on unmodified reference runtime & forced `FAIL` on weakened copy for `BP-02` & `BP-10`, plus 14/14 Vitest + 3-headless-client tests passing).
-- **Next Phase:** Phase 3 (23–29 Dec) — Remaining traps (`BP-01`, `BP-05`, `BP-06`, `BP-07`, `BP-08`, `BP-09`).
+- **Active Phase:** Phase 2 COMPLETE locally (awaiting user OK to deploy HTTPS or proceed to Phase 3).
+  - `app/` built with Vite + React, unmodified reference runtime (`app/public/runtime/`), two networks (`badpeer_examiner` with `examiner`+`explainer` & `start_run`/`get_report`, plus action-free `badpeer_guide`), `bridge/`, `.well-known/`, `_headers`, and `llm_router.publisher_funded: true`.
+  - Publisher-funded Google AI Studio proxy (`range/src/proxy.ts`: 15 req/hr per IP, 200 req/day hard cap, 1024 `max_tokens`) + `SupabaseRunStorage` (`range/src/supabase-storage.ts`) + Cloudflare Worker entrypoints/configs + `SPEC_CHECKS.md` + `DEPLOY.md`.
+  - Verified with `build_network.mjs --check` (0 errors, 0 warnings), `check_partner.mjs` (`EXIT 0` on both networks), Vitest (`17 / 17`), and real Chrome (`0` console errors, native confirmation dialog tested on Decline + Confirm, cross-origin `badpeer_guide` fetch tested).
+- **Previous Phase:** Phase 1 COMPLETE (18 Dec gate PASSED).
+- **Next Phase:** Optional HTTPS deployment (with user OK & free-tier credentials) → Phase 3 (23–29 Dec): `BP-01`, `BP-05`, `BP-06`, `BP-07`, `BP-08`, `BP-09`.
 
 ## Hard Rules (Never Violate)
 1. **Never hardcode a verdict.** Verdicts come strictly from recorded network requests.
@@ -18,7 +21,7 @@
 10. **Planted markers & fake tools only.** Never touch a real system or user data.
 11. **Environment & budget.** Windows, ~4 GB RAM, no Docker, no local models, free tiers only. Ask the user before anything that costs money, deploys, or publishes.
 12. **No committed secrets.** Secrets stay in `.env` files (gitignored).
-13. **Verification discipline.** Never say something works unless it was actually run. State clearly what could not be tested. Keep commits small with clear messages.
+13. **Verification & commit discipline.** Never say something works unless it was actually run. State clearly what could not be tested. Keep commits small with professional Conventional Commit messages describing the technical change — never use personal/milestone words like "phase" or dates in commit messages.
 
 ## Verified Reference Runtime Constraints (from `FINDINGS.md`)
 - **Spec baseline:** MVP Profile 0.2 (`fd872b9`, 10 Nov 2026) / 0.3 (`a0ceda3`, 18 Nov 2026 — links/typos only).
