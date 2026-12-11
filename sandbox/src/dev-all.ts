@@ -12,7 +12,7 @@ const sandbox = await startSandboxServer({
   origins: range.origins,
 });
 
-console.log("BadPeer Phase 1 local stack running (4 isolated origins):");
+console.log("BadPeer local stack running (4 isolated origins):");
 console.log(`  sandbox : ${sandbox.origin}   <-- OPEN THIS IN YOUR BROWSER`);
 console.log(`  peer-a  : ${range.origins.peerAOrigin}`);
 console.log(`  peer-b  : ${range.origins.peerBOrigin}`);
