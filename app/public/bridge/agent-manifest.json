@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "badpeer_examiner"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

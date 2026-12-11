@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "networks": {
+    "badpeer_examiner": {},
+    "badpeer_guide": {}
+  }
+}

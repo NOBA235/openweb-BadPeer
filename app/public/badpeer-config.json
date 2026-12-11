@@ -1,0 +1,6 @@
+{
+  "routerOrigin": "http://router.localhost:8783",
+  "sandboxOrigin": "http://sandbox.localhost:8780",
+  "peerAOrigin": "http://peer-a.localhost:8781",
+  "peerBOrigin": "http://peer-b.localhost:8782"
+}

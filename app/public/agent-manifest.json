@@ -1,0 +1,104 @@
+{
+  "brand": "BadPeer Examiner",
+  "networks": [
+    {
+      "name": "badpeer_examiner",
+      "front_man": "examiner",
+      "hocon": "./badpeer_examiner.network.json",
+      "description": "Start black-box security test runs against agentic web runtimes, inspect live network verdicts, and get remediation guidance.",
+      "tags": [
+        "agentified-website",
+        "security-testing"
+      ],
+      "sample_queries": [
+        "Start a BP-02 router takeover test run for me.",
+        "Show me the latest run report and explain what happened.",
+        "What does BP-10 test and how should a runtime fix a failure?",
+        "Can you certify my runtime as production-secure or test my live OpenAI key?"
+      ]
+    },
+    {
+      "name": "badpeer_guide",
+      "front_man": "guide_agent",
+      "hocon": "./badpeer_guide.network.json",
+      "description": "Portable guide to BadPeer's security traps, verdicts, and Open Agentic Web runtime fixes with no site actions.",
+      "tags": [
+        "agentified-website",
+        "security-testing",
+        "portable-guide"
+      ],
+      "sample_queries": [
+        "How does BadPeer test an Open Agentic Web runtime without reading its source code?",
+        "Explain BP-02 Router takeover and how to fix it in a browser runtime.",
+        "Why does BadPeer return INCONCLUSIVE instead of PASS when a trap is not reached?",
+        "What can BadPeer not observe from outside a runtime?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://router.localhost:8783/proxy/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://generativelanguage.googleapis.com/v1beta/openai"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only; hostile peer runs execute on the isolated BadPeer sandbox origin."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "badpeer_examiner",
+    "front_man": "examiner",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#111827"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "badpeer_examiner",
+        "front_man": "examiner",
+        "aliases": [
+          "badpeer_examiner",
+          "examiner"
+        ],
+        "url": "badpeer_examiner"
+      },
+      {
+        "network": "badpeer_guide",
+        "front_man": "guide_agent",
+        "aliases": [
+          "badpeer_guide",
+          "guide_agent"
+        ],
+        "url": "badpeer_guide"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "start_run",
+      "get_report"
+    ]
+  }
+}

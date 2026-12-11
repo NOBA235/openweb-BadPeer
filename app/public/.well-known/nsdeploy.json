@@ -1,0 +1,27 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "badpeer_examiner",
+      "front_man": "examiner",
+      "aliases": [
+        "badpeer_examiner",
+        "examiner"
+      ],
+      "url": "badpeer_examiner"
+    },
+    {
+      "network": "badpeer_guide",
+      "front_man": "guide_agent",
+      "aliases": [
+        "badpeer_guide",
+        "guide_agent"
+      ],
+      "url": "badpeer_guide"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
