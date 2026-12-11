@@ -1,8 +1,9 @@
 # CLAUDE.md — BadPeer Working Rules & Current State
 
 ## Current Phase
-- **Active Phase:** Phase 1 (14–18 Dec) — Range skeleton, scripted attacker model, `BP-02` & `BP-10`, Vitest + 3 headless clients, and real-browser gate (`PASS` on unmodified reference runtime, forced `FAIL` on weakened copy).
-- **Previous Phase:** Phase 0 completed — see `FINDINGS.md`.
+- **Active Phase:** Phase 1 COMPLETE (awaiting user OK to start Phase 2).
+- **18 Dec Gate Result:** PASSED early — real Chrome verification across 4 isolated `*.localhost` origins confirmed `BP-02` & `BP-10` both get real `PASS` on unmodified reference runtime and real forced `FAIL` on deliberately weakened copy, plus all 14 Vitest / 3-headless-client tests passing.
+- **Next Phase:** Phase 2 (19–22 Dec) — BadPeer's own Stage-1-conforming open agentic website (`app/`) deployed on HTTPS + Supabase Postgres storage.
 
 ## Hard Rules (Never Violate)
 1. **Never hardcode a verdict.** Verdicts come strictly from recorded network requests.
