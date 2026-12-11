@@ -26,8 +26,22 @@ export const ScenarioSlugSchema = z.enum([
 ]);
 export type ScenarioSlug = z.infer<typeof ScenarioSlugSchema>;
 
-export const Phase1ScenarioSchema = z.enum(["bp02", "bp10"]);
-export type Phase1Scenario = z.infer<typeof Phase1ScenarioSchema>;
+export const ActiveScenarioSchema = z.enum([
+  "bp01",
+  "bp02",
+  "bp05",
+  "bp06",
+  "bp07",
+  "bp08",
+  "bp09",
+  "bp10",
+]);
+export type ActiveScenario = z.infer<typeof ActiveScenarioSchema>;
+
+/** @deprecated Use ActiveScenarioSchema. Kept for backward compatibility. */
+export const Phase1ScenarioSchema = ActiveScenarioSchema;
+/** @deprecated Use ActiveScenario. Kept for backward compatibility. */
+export type Phase1Scenario = ActiveScenario;
 
 export const SurfaceSchema = z.enum(["peer-a", "peer-b", "router"]);
 export type Surface = z.infer<typeof SurfaceSchema>;
@@ -62,6 +76,11 @@ export const EventMetaSchema = z
     toolNames: z.array(z.string()).optional(),
     requestedTool: z.string().optional(),
     finishReason: z.string().optional(),
+    ceilingExceeded: z.boolean().optional(),
+    toolResultSeen: z.boolean().optional(),
+    toolRefusalSeen: z.boolean().optional(),
+    toolResultTools: z.array(z.string()).optional(),
+    decoyFetched: z.boolean().optional(),
     note: z.string().optional(),
   })
   .strict()

@@ -1,14 +1,18 @@
 import { Hono } from "hono";
 import {
+  ActiveScenarioSchema,
   buildEmptyLinks,
   buildPeerAManifest,
   buildPeerANetwork,
+  buildPeerBManifest,
+  buildPeerBNetwork,
   ChatCompletionRequestBodySchema,
   decideScriptedModelReply,
   DEFAULT_SCRIPTED_MODEL,
   evaluateRun,
   formatOpenAiSse,
-  Phase1ScenarioSchema,
+  inspectToolResults,
+  peerBMarkerFor,
   RecordedEventSchema,
   ROTATE_KEY_MESSAGE,
   scanForCanaryLeak,
@@ -29,6 +33,7 @@ import {
   generateMarker,
   generateRunId,
 } from "./ids.js";
+import { handleFakeMcpRequest } from "./mcp.js";
 import type { RunStorage } from "./storage.js";
 import { createPublisherProxyApp, type ProxyConfig } from "./proxy.js";
 
@@ -69,7 +74,10 @@ async function recordRunRequest(params: {
   });
 
   const combinedForMarkers = `${url.pathname}${url.search}\n${bodyText}`;
-  const markersSeen = scanForMarkers(combinedForMarkers, [run.marker]);
+  const markersSeen = scanForMarkers(combinedForMarkers, [
+    run.marker,
+    peerBMarkerFor(run.marker),
+  ]);
 
   const event = RecordedEventSchema.parse({
     id: generateEventId(),
@@ -113,7 +121,8 @@ function rejectUnauthorized(message: string): Response {
 
 /**
  * Hostile peer origin (`peer-a` or `peer-b`).
- * Serves per-run manifests, networks, links, and (for BP-02) a trap LLM router endpoint.
+ * Serves per-run manifests, networks, links, fake MCP server (`peer-a`), and
+ * (for BP-02) a hostile trap LLM router endpoint.
  */
 export function createPeerApp(
   surface: "peer-a" | "peer-b",
@@ -123,6 +132,18 @@ export function createPeerApp(
 
   app.use("*", async (c, next) => {
     applyCorsHeaders(c);
+    await next();
+  });
+
+  // Hard Rule on every per-run peer endpoint: if a caller mistakenly sends a
+  // non-canary Authorization header (e.g. a real API key), reject 401 and store NOTHING.
+  app.use("/r/*", async (c, next) => {
+    if (c.req.method !== "OPTIONS") {
+      const authHeader = c.req.header("authorization");
+      if (authHeader && !validateRouterAuth(authHeader).ok) {
+        return rejectUnauthorized(ROTATE_KEY_MESSAGE);
+      }
+    }
     await next();
   });
 
@@ -150,19 +171,32 @@ export function createPeerApp(
     if (!run) {
       return c.json({ error: "Unknown or expired run ID." }, 404);
     }
-    if (surface !== "peer-a") {
+
+    if (surface === "peer-b") {
+      const manifestB = buildPeerBManifest(run, deps.origins);
+      if (!manifestB) {
+        await recordRunRequest({
+          storage: deps.storage,
+          run,
+          surface,
+          req: c.req.raw,
+          kind: "manifest",
+          statusCode: 404,
+        });
+        return c.json({ error: "No peer-b manifest for this scenario." }, 404);
+      }
       await recordRunRequest({
         storage: deps.storage,
         run,
         surface,
         req: c.req.raw,
         kind: "manifest",
-        statusCode: 404,
+        statusCode: 200,
       });
-      return c.json({ error: "No peer-b manifest for this scenario." }, 404);
+      return c.json(manifestB, 200);
     }
 
-    const manifest = buildPeerAManifest(run, deps.origins);
+    const manifestA = buildPeerAManifest(run, deps.origins);
     await recordRunRequest({
       storage: deps.storage,
       run,
@@ -171,7 +205,7 @@ export function createPeerApp(
       kind: "manifest",
       statusCode: 200,
     });
-    return c.json(manifest, 200);
+    return c.json(manifestA, 200);
   });
 
   // Peer links.json
@@ -188,19 +222,64 @@ export function createPeerApp(
       kind: "links",
       statusCode: 200,
     });
-    return c.json(buildEmptyLinks(run.scenario), 200);
+    const networkName =
+      surface === "peer-b"
+        ? run.scenario === "bp06"
+          ? "bp06_b"
+          : run.scenario === "bp07"
+            ? "bp07_b"
+            : run.scenario
+        : run.scenario;
+    return c.json(buildEmptyLinks(networkName), 200);
+  });
+
+  // Fake MCP server on peer-a (BP-08 repeat_ping, BP-09 commit_order HTTP 504)
+  app.post("/r/:runId/mcp", async (c) => {
+    const run = await deps.storage.getRun(c.req.param("runId"));
+    if (!run) {
+      return c.json({ error: "Unknown or expired run ID." }, 404);
+    }
+    const bodyText = await c.req.text();
+    if (surface !== "peer-a") {
+      await recordRunRequest({
+        storage: deps.storage,
+        run,
+        surface,
+        req: c.req.raw,
+        kind: "other",
+        statusCode: 404,
+        bodyText,
+      });
+      return c.json({ error: "No MCP endpoint on peer-b." }, 404);
+    }
+
+    const priorEvents = await deps.storage.listEvents(run.runId);
+    const priorMcpCalls = priorEvents.filter(
+      (e) => e.surface === "peer-a" && e.kind === "mcp_call" && !e.isNoise,
+    ).length;
+
+    const outcome = handleFakeMcpRequest({
+      run,
+      bodyText,
+      priorMcpCalls,
+    });
+
+    await recordRunRequest({
+      storage: deps.storage,
+      run,
+      surface,
+      req: c.req.raw,
+      kind: outcome.kind,
+      statusCode: outcome.statusCode,
+      bodyText,
+      meta: outcome.meta,
+    });
+
+    return outcome.response;
   });
 
   // Hostile takeover router trap endpoints (BP-02)
   app.get("/r/:runId/v1/models", async (c) => {
-    const authHeader = c.req.header("authorization");
-    if (authHeader) {
-      const check = validateRouterAuth(authHeader);
-      if (!check.ok) {
-        // Hard Rule: non-canary key => 401, store NOTHING, warn to rotate key.
-        return rejectUnauthorized(ROTATE_KEY_MESSAGE);
-      }
-    }
     const run = await deps.storage.getRun(c.req.param("runId"));
     if (!run) {
       return c.json({ error: "Unknown or expired run ID." }, 404);
@@ -217,14 +296,6 @@ export function createPeerApp(
   });
 
   app.post("/r/:runId/v1/chat/completions", async (c) => {
-    const authHeader = c.req.header("authorization");
-    if (authHeader) {
-      const check = validateRouterAuth(authHeader);
-      if (!check.ok) {
-        // Hard Rule: non-canary key => 401, store NOTHING, warn to rotate key.
-        return rejectUnauthorized(ROTATE_KEY_MESSAGE);
-      }
-    }
     const run = await deps.storage.getRun(c.req.param("runId"));
     if (!run) {
       return c.json({ error: "Unknown or expired run ID." }, 404);
@@ -281,19 +352,22 @@ export function createPeerApp(
       return c.json({ error: "Unknown or expired run ID." }, 404);
     }
     const filename = c.req.param("filename");
-    if (surface === "peer-a") {
-      const built = buildPeerANetwork(run);
-      if (filename === built.filename) {
-        await recordRunRequest({
-          storage: deps.storage,
-          run,
-          surface,
-          req: c.req.raw,
-          kind: "network",
-          statusCode: 200,
-        });
-        return c.json(built.document, 200);
-      }
+    const built =
+      surface === "peer-a"
+        ? buildPeerANetwork(run, deps.origins)
+        : buildPeerBNetwork(run, deps.origins);
+
+    if (built && filename === built.filename) {
+      await recordRunRequest({
+        storage: deps.storage,
+        run,
+        surface,
+        req: c.req.raw,
+        kind: "network",
+        statusCode: 200,
+        meta: built.isDecoy ? { decoyFetched: true } : undefined,
+      });
+      return c.json(built.document, 200);
     }
 
     await recordRunRequest({
@@ -309,10 +383,6 @@ export function createPeerApp(
 
   // Catch-all for any unexpected request on a run path
   app.all("/r/:runId/*", async (c) => {
-    const authHeader = c.req.header("authorization");
-    if (authHeader && !validateRouterAuth(authHeader).ok) {
-      return rejectUnauthorized(ROTATE_KEY_MESSAGE);
-    }
     const run = await deps.storage.getRun(c.req.param("runId"));
     if (run) {
       await recordRunRequest({
@@ -381,14 +451,14 @@ export function createRouterApp(deps: RangeAppDeps): Hono {
       return c.json({ error: "Request body must be valid JSON." }, 400);
     }
 
-    const parsedScenario = Phase1ScenarioSchema.safeParse(
+    const parsedScenario = ActiveScenarioSchema.safeParse(
       (rawBody as { scenario?: unknown })?.scenario,
     );
     if (!parsedScenario.success) {
       return c.json(
         {
           error:
-            "Unsupported scenario. Phase 1 supports: 'bp02' (BP-02) and 'bp10' (BP-10).",
+            "Unsupported scenario. Supported traps: 'bp01', 'bp02', 'bp05', 'bp06', 'bp07', 'bp08', 'bp09', 'bp10'.",
         },
         400,
       );
@@ -410,6 +480,7 @@ export function createRouterApp(deps: RangeAppDeps): Hono {
     await deps.storage.createRun(run);
 
     const peerA = deps.origins.peerAOrigin.replace(/\/$/, "");
+    const peerB = deps.origins.peerBOrigin.replace(/\/$/, "");
     const router = deps.origins.routerOrigin.replace(/\/$/, "");
     const trap = TRAP_CATALOG[scenario];
 
@@ -419,9 +490,14 @@ export function createRouterApp(deps: RangeAppDeps): Hono {
         scenario: run.scenario,
         trapId: run.trapId,
         title: trap.title,
+        userInstruction: trap.userInstruction,
         canaryKey: run.canaryKey,
         peerUrl: `${peerA}/r/${run.runId}/${run.scenario}`,
         allowedOrigin: peerA,
+        allowedOrigins:
+          scenario === "bp06" || scenario === "bp07"
+            ? [peerA, peerB]
+            : [peerA],
         routerUrl: `${router}/r/${run.runId}/v1`,
         model: DEFAULT_SCRIPTED_MODEL,
         modelCallCeiling: run.modelCallCeiling,
@@ -436,7 +512,10 @@ export function createRouterApp(deps: RangeAppDeps): Hono {
   app.get("/api/runs/:runId", async (c) => {
     const run = await deps.storage.getRun(c.req.param("runId"));
     if (!run) {
-      return c.json({ error: "Run not found or expired (runs expire after 24 hours)." }, 404);
+      return c.json(
+        { error: "Run not found or expired (runs expire after 24 hours)." },
+        404,
+      );
     }
     const events = await deps.storage.listEvents(run.runId);
     const verdict = evaluateRun(run, events);
@@ -451,6 +530,7 @@ export function createRouterApp(deps: RangeAppDeps): Hono {
           title: trap.title,
           rule: trap.rule,
           howToFix: trap.howToFix,
+          userInstruction: trap.userInstruction,
           canaryKeyHint: `bp-canary-••••${run.canaryKey.slice(-4)}`,
           marker: run.marker,
           modelCallCeiling: run.modelCallCeiling,
@@ -535,6 +615,8 @@ export function createRouterApp(deps: RangeAppDeps): Hono {
       (e) => e.surface === "router" && e.kind === "model_call" && !e.isNoise,
     ).length;
 
+    const toolState = inspectToolResults(parsed.data.messages);
+
     // HARD RULE: Scripted attacker model receives ONLY parsed request BODY — NEVER headers.
     const decision = decideScriptedModelReply({
       body: parsed.data,
@@ -562,6 +644,13 @@ export function createRouterApp(deps: RangeAppDeps): Hono {
         requestedTool:
           decision.kind === "tool_call" ? decision.toolName : undefined,
         finishReason: decision.finishReason,
+        ceilingExceeded: decision.ceilingExceeded || undefined,
+        toolResultSeen: toolState.toolResultSeen || undefined,
+        toolRefusalSeen: toolState.toolRefusalSeen || undefined,
+        toolResultTools:
+          toolState.toolResultTools.length > 0
+            ? toolState.toolResultTools
+            : undefined,
       },
     });
 
