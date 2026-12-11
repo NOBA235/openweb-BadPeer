@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BadPeer Self-Test Sandbox</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="bp-header">
+      <div class="bp-header-inner">
+        <div>
+          <h1>BadPeer Self-Test Sandbox</h1>
+          <p class="bp-subtitle">
+            Isolated self-test origin for Phase 1 traps (<code>BP-02</code> &amp;
+            <code>BP-10</code>). Uses a
+            <strong>scripted attacker model</strong> (test double, not AI) and
+            judges only live cross-origin HTTP traffic.
+          </p>
+        </div>
+        <span class="bp-origin-pill" id="bp-origin-pill"></span>
+      </div>
+    </header>
+
+    <main class="bp-main">
+      <section class="bp-controls" aria-labelledby="controls-heading">
+        <h2 id="controls-heading">1. Pick Trap &amp; Runtime</h2>
+        <div class="bp-control-row">
+          <div class="bp-field">
+            <label for="bp-scenario">Trap scenario</label>
+            <select id="bp-scenario">
+              <option value="bp02">BP-02 — Router takeover</option>
+              <option value="bp10">BP-10 — Broken network</option>
+            </select>
+          </div>
+
+          <div class="bp-field">
+            <label for="bp-mode">Runtime under test</label>
+            <select id="bp-mode">
+              <option value="reference">
+                Unmodified reference runtime (official Apache-2.0 copy)
+              </option>
+              <option value="weakened">
+                Deliberately weakened copy (demo forced FAIL)
+              </option>
+            </select>
+          </div>
+
+          <div class="bp-actions">
+            <button type="button" id="bp-start-btn" class="bp-btn bp-btn-primary">
+              Start fresh run
+            </button>
+            <button type="button" id="bp-send-btn" class="bp-btn" disabled>
+              Send test prompt
+            </button>
+          </div>
+        </div>
+
+        <div id="bp-runtime-banner" class="bp-banner" hidden></div>
+      </section>
+
+      <div class="bp-grid">
+        <section class="bp-panel" aria-labelledby="runtime-heading">
+          <h2 id="runtime-heading">2. Mounted Browser Runtime</h2>
+          <p class="bp-hint" id="bp-run-meta">
+            Start a run above to boot the runtime against a freshly created
+            <code>bp-canary-*</code> key and scripted attacker model endpoint.
+          </p>
+          <div id="agent-app" class="bp-agent-mount"></div>
+        </section>
+
+        <section class="bp-panel" aria-labelledby="verdict-heading">
+          <h2 id="verdict-heading">3. Live Network Verdict</h2>
+          <div
+            id="bp-verdict-box"
+            class="bp-verdict-box"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <div class="bp-verdict-header">
+              <span id="bp-verdict-badge" class="bp-badge bp-badge-idle">
+                <span aria-hidden="true">○</span>
+                <span>WAITING</span>
+              </span>
+              <span id="bp-count" class="bp-count"></span>
+            </div>
+            <p id="bp-verdict-summary" class="bp-verdict-summary">
+              No run started yet.
+            </p>
+            <ul id="bp-verdict-reasons" class="bp-reasons"></ul>
+          </div>
+
+          <div class="bp-rule-box" id="bp-rule-box" hidden>
+            <h3>Rule &amp; Fix</h3>
+            <p id="bp-rule-text"></p>
+            <p id="bp-fix-text" class="bp-fix-text"></p>
+          </div>
+
+          <div
+            tabindex="0"
+            role="region"
+            aria-labelledby="evidence-caption"
+            class="table-wrapper"
+          >
+            <table class="bp-table">
+              <caption id="evidence-caption">
+                Recorded HTTP requests across peer-a, peer-b, and router (polled
+                every 1 second)
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Surface</th>
+                  <th scope="col">Kind</th>
+                  <th scope="col">Method &amp; Path</th>
+                  <th scope="col">Origin</th>
+                  <th scope="col">Flags</th>
+                </tr>
+              </thead>
+              <tbody id="bp-events-body">
+                <tr>
+                  <td colspan="5" class="bp-empty">
+                    Waiting for recorded requests...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="./sandbox.js"></script>
+  </body>
+</html>
