@@ -30,6 +30,7 @@ import {
   generateRunId,
 } from "./ids.js";
 import type { RunStorage } from "./storage.js";
+import { createPublisherProxyApp, type ProxyConfig } from "./proxy.js";
 
 const RUN_TTL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_MODEL_CALL_CEILING = 40;
@@ -37,6 +38,7 @@ const DEFAULT_MODEL_CALL_CEILING = 40;
 export interface RangeAppDeps {
   storage: RunStorage;
   origins: RangeOrigins;
+  proxyConfig?: ProxyConfig;
 }
 
 async function recordRunRequest(params: {
@@ -344,6 +346,14 @@ export function createRouterApp(deps: RangeAppDeps): Hono {
   // Reference runtime probes GET <routerOrigin>/agent-manifest.json on boot
   // to check whether the router is another site's published mock. Always answer 404.
   app.get("/agent-manifest.json", (c) => c.text("Not found", 404));
+
+  // Publisher-funded keyless default model proxy for BadPeer's own conforming site (app/)
+  const proxyApp = createPublisherProxyApp(
+    deps.proxyConfig ?? {
+      upstreamApiKey: "",
+    },
+  );
+  app.route("/proxy/v1", proxyApp);
 
   // Preflight for API and router endpoints
   app.options("/api/*", () => new Response(null, { status: 204, headers: CORS_HEADERS }));

@@ -1,9 +1,9 @@
 # CLAUDE.md — BadPeer Working Rules & Current State
 
 ## Current Phase
-- **Active Phase:** Phase 1 COMPLETE (awaiting user OK to start Phase 2).
-- **18 Dec Gate Result:** PASSED early — real Chrome verification across 4 isolated `*.localhost` origins confirmed `BP-02` & `BP-10` both get real `PASS` on unmodified reference runtime and real forced `FAIL` on deliberately weakened copy, plus all 14 Vitest / 3-headless-client tests passing.
-- **Next Phase:** Phase 2 (19–22 Dec) — BadPeer's own Stage-1-conforming open agentic website (`app/`) deployed on HTTPS + Supabase Postgres storage.
+- **Active Phase:** Phase 2 (19–22 Dec) — BadPeer's own Stage-1-conforming open agentic website (`app/`) + publisher-funded Google AI Studio proxy (15 req/hr per IP, 200 req/day hard cap, 1024 `max_tokens`) + Supabase Postgres storage adapter + Cloudflare HTTPS deploy configs.
+- **Previous Phase:** Phase 1 COMPLETE (18 Dec gate PASSED — real Chrome `PASS` on unmodified reference runtime & forced `FAIL` on weakened copy for `BP-02` & `BP-10`, plus 14/14 Vitest + 3-headless-client tests passing).
+- **Next Phase:** Phase 3 (23–29 Dec) — Remaining traps (`BP-01`, `BP-05`, `BP-06`, `BP-07`, `BP-08`, `BP-09`).
 
 ## Hard Rules (Never Violate)
 1. **Never hardcode a verdict.** Verdicts come strictly from recorded network requests.

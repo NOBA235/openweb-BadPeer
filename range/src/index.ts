@@ -1,4 +1,6 @@
 export * from "./storage.js";
+export * from "./supabase-storage.js";
+export * from "./proxy.js";
 export * from "./ids.js";
 export * from "./cors.js";
 export * from "./apps.js";

@@ -5,6 +5,7 @@ import { getRequestListener } from "@hono/node-server";
 import type { Hono } from "hono";
 import type { RangeOrigins } from "@badpeer/core";
 import { createPeerApp, createRouterApp } from "./apps.js";
+import type { ProxyConfig } from "./proxy.js";
 import { MemoryRunStorage, type RunStorage } from "./storage.js";
 
 export interface LoopbackServerHandle {
@@ -74,6 +75,7 @@ export interface LocalRangeOptions {
   peerBPort?: number;
   routerPort?: number;
   storage?: RunStorage;
+  proxyConfig?: ProxyConfig;
   /** Hostname suffix; defaults to `*.localhost` so byok.js does not mirror keys in cookies. */
   hostMode?: "subdomains" | "ipv4";
 }
@@ -104,7 +106,7 @@ export async function startLocalRange(
     routerOrigin: "",
   };
 
-  const deps = { storage, origins };
+  const deps = { storage, origins, proxyConfig: options.proxyConfig };
   const peerAApp = createPeerApp("peer-a", deps);
   const peerBApp = createPeerApp("peer-b", deps);
   const routerApp = createRouterApp(deps);

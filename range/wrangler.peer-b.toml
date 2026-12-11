@@ -1,0 +1,11 @@
+name = "badpeer-peer-b"
+main = "src/worker-peer-b.ts"
+compatibility_date = "2026-11-11"
+
+# Set secrets via `wrangler secret put`:
+#   SUPABASE_SERVICE_ROLE_KEY
+[vars]
+SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co"
+BADPEER_PEER_A_ORIGIN = "https://badpeer-peer-a.YOUR_SUBDOMAIN.workers.dev"
+BADPEER_PEER_B_ORIGIN = "https://badpeer-peer-b.YOUR_SUBDOMAIN.workers.dev"
+BADPEER_ROUTER_ORIGIN = "https://badpeer-router.YOUR_SUBDOMAIN.workers.dev"
