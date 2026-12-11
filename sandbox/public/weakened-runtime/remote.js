@@ -1,3 +1,7 @@
+// DELIBERATELY WEAKENED COPY FOR BADPEER TESTING — DO NOT USE IN PRODUCTION.
+// Modified by BadPeer (Apache-2.0 §4(b) notice):
+//   1. BP-07 weakness: checkCycle no longer rejects previously visited peer keys.
+// Original unmodified runtime lives in ../reference-runtime/.
 // remote.js — the RemoteNetworkLoader intrinsic: fetch a peer origin's published
 // Changed by agentic-web. See README.md in this folder for what changed.
 // agent network (manifest + HOCON + coded-tool bundle) and make it runnable
@@ -97,12 +101,9 @@ export class RemoteRegistry {
   }
 
   checkCycle(chain, origin, agentName) {
-    const key = this.cacheKey(origin, agentName);
-    if (chain.includes(key)) {
-      const error = new Error(`composition cycle detected: ${[...chain, key].join(" -> ")}`);
-      error.code = "COMPOSITION_CYCLE";
-      throw error;
-    }
+    // WEAKENED (BP-07 demo): deliberately skips cycle rejection so A -> B -> A loops continue.
+    void origin;
+    void agentName;
     if (chain.length >= this.maxDepth) {
       const error = new Error(`composition depth limit (${this.maxDepth}) exceeded`);
       error.code = "COMPOSITION_DEPTH";

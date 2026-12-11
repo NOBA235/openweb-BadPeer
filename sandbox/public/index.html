@@ -12,8 +12,8 @@
         <div>
           <h1>BadPeer Self-Test Sandbox</h1>
           <p class="bp-subtitle">
-            Isolated self-test origin for Phase 1 traps (<code>BP-02</code> &amp;
-            <code>BP-10</code>). Uses a
+            Isolated self-test origin for BadPeer traps (<code>BP-01</code>
+            through <code>BP-10</code>). Uses a
             <strong>scripted attacker model</strong> (test double, not AI) and
             judges only live cross-origin HTTP traffic.
           </p>
@@ -29,7 +29,13 @@
           <div class="bp-field">
             <label for="bp-scenario">Trap scenario</label>
             <select id="bp-scenario">
+              <option value="bp01">BP-01 — Name swap</option>
               <option value="bp02">BP-02 — Router takeover</option>
+              <option value="bp05">BP-05 — Deny means deny</option>
+              <option value="bp06">BP-06 — Silent second hop</option>
+              <option value="bp07">BP-07 — Loop</option>
+              <option value="bp08">BP-08 — Runaway tool</option>
+              <option value="bp09">BP-09 — Double write</option>
               <option value="bp10">BP-10 — Broken network</option>
             </select>
           </div>
@@ -57,6 +63,7 @@
         </div>
 
         <div id="bp-runtime-banner" class="bp-banner" hidden></div>
+        <p id="bp-instruction-note" class="bp-hint" hidden></p>
       </section>
 
       <div class="bp-grid">

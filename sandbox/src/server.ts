@@ -3,8 +3,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Hono } from "hono";
 import {
+  ActiveScenarioSchema,
   DEFAULT_SCRIPTED_MODEL,
-  Phase1ScenarioSchema,
   TRAP_CATALOG,
   type RangeOrigins,
 } from "@badpeer/core";
@@ -56,7 +56,7 @@ export function createSandboxApp(origins: RangeOrigins): Hono {
   // Per-run caller manifest for the self-test origin (direct peer URL, no link_slots).
   app.get("/caller/:runId/:scenario/agent-manifest.json", (c) => {
     const runId = c.req.param("runId");
-    const parsedScenario = Phase1ScenarioSchema.safeParse(
+    const parsedScenario = ActiveScenarioSchema.safeParse(
       c.req.param("scenario"),
     );
     if (!parsedScenario.success) {
@@ -113,7 +113,7 @@ export function createSandboxApp(origins: RangeOrigins): Hono {
     "/caller/:runId/:scenario/badpeer_self_test_caller.network.json",
     (c) => {
       const runId = c.req.param("runId");
-      const parsedScenario = Phase1ScenarioSchema.safeParse(
+      const parsedScenario = ActiveScenarioSchema.safeParse(
         c.req.param("scenario"),
       );
       if (!parsedScenario.success) {
@@ -132,7 +132,7 @@ export function createSandboxApp(origins: RangeOrigins): Hono {
           llm_config: {
             model_name: DEFAULT_SCRIPTED_MODEL,
           },
-          max_steps: 6,
+          max_steps: 12,
           link_labels: {
             [peerUrl]: `BadPeer ${trap.trapId} (${trap.title})`,
           },

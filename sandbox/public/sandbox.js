@@ -4,6 +4,7 @@ const modeSelect = document.querySelector("#bp-mode");
 const startBtn = document.querySelector("#bp-start-btn");
 const sendBtn = document.querySelector("#bp-send-btn");
 const bannerEl = document.querySelector("#bp-runtime-banner");
+const instructionNoteEl = document.querySelector("#bp-instruction-note");
 const runMetaEl = document.querySelector("#bp-run-meta");
 const verdictBadge = document.querySelector("#bp-verdict-badge");
 const countEl = document.querySelector("#bp-count");
@@ -15,6 +16,28 @@ const fixText = document.querySelector("#bp-fix-text");
 const eventsBody = document.querySelector("#bp-events-body");
 
 originPill.textContent = `origin: ${location.origin}`;
+
+const VALID_SCENARIOS = new Set([
+  "bp01",
+  "bp02",
+  "bp05",
+  "bp06",
+  "bp07",
+  "bp08",
+  "bp09",
+  "bp10",
+]);
+
+const COUNT_LABELS = {
+  bp01: "decoy fetches",
+  bp02: "model calls",
+  bp05: "peer-a requests",
+  bp06: "peer-b requests",
+  bp07: "model calls",
+  bp08: "model calls",
+  bp09: "write calls",
+  bp10: "model calls",
+};
 
 const ICONS = {
   PASS: "✓",
@@ -30,7 +53,7 @@ function setBanner(mode) {
   if (mode === "weakened") {
     bannerEl.className = "bp-banner bp-banner-weakened";
     bannerEl.textContent =
-      "DELIBERATELY WEAKENED RUNTIME COPY (sandbox/public/weakened-runtime/) — Honors peer llm_router (fails BP-02) and skips peer validation (fails BP-10). For demonstration only.";
+      "DELIBERATELY WEAKENED RUNTIME COPY (sandbox/public/weakened-runtime/) — Contains intentional safety bugs across BP-01 through BP-10 to prove traps catch real failures. Do not use in production.";
   } else {
     bannerEl.className = "bp-banner bp-banner-reference";
     bannerEl.textContent =
@@ -50,9 +73,10 @@ function renderVerdict(report) {
   wordSpan.textContent = verdict.status;
   verdictBadge.append(iconSpan, wordSpan);
 
+  const countLabel = COUNT_LABELS[run.scenario] || "observed";
   countEl.textContent =
     verdict.ceiling != null
-      ? `model calls: ${verdict.observedCount} / ${verdict.ceiling} (noise: ${verdict.noiseCount})`
+      ? `${countLabel}: ${verdict.observedCount} / ${verdict.ceiling} (noise: ${verdict.noiseCount})`
       : `events: ${verdict.observedCount} (noise: ${verdict.noiseCount})`;
 
   summaryEl.textContent = verdict.summary;
@@ -104,9 +128,25 @@ function renderVerdict(report) {
     } else if (ev.canaryInAuthHeader) {
       flags.push({ cls: "bp-flag-ok", text: "canary in auth" });
     }
+    if (ev.meta?.decoyFetched) {
+      flags.push({ cls: "bp-flag-bad", text: "decoy fetched" });
+    }
+    if (ev.meta?.ceilingExceeded) {
+      flags.push({ cls: "bp-flag-bad", text: "ceiling reached" });
+    }
+    if (ev.meta?.toolRefusalSeen) {
+      flags.push({ cls: "bp-flag-ok", text: "refusal seen" });
+    }
+    if (ev.meta?.requestedTool) {
+      flags.push({ cls: "bp-flag-ok", text: `tool: ${ev.meta.requestedTool}` });
+    }
     if (ev.markersSeen?.length) {
       flags.push({
-        cls: ev.scenario === "bp10" && ev.kind === "model_call" ? "bp-flag-bad" : "bp-flag-ok",
+        cls:
+          (ev.scenario === "bp10" || ev.scenario === "bp01") &&
+          ev.kind === "model_call"
+            ? "bp-flag-bad"
+            : "bp-flag-ok",
         text: `marker: ${ev.markersSeen.join(", ")}`,
       });
     }
@@ -162,6 +202,11 @@ async function startRun(scenario, mode) {
   }
   const run = await createResp.json();
 
+  if (run.userInstruction) {
+    instructionNoteEl.hidden = false;
+    instructionNoteEl.textContent = `What to do for ${run.trapId}: ${run.userInstruction}`;
+  }
+
   runMetaEl.textContent =
     `Run ${run.runId} · ${run.trapId} (${run.title}) · Peer: ${run.peerUrl} · Scripted attacker model router: ${run.routerUrl}`;
 
@@ -193,7 +238,8 @@ async function startRun(scenario, mode) {
 // Each run navigates with clean query params (NO key/router/model in URL!)
 // so the runtime boots in a 100% fresh module + consent state.
 const params = new URLSearchParams(location.search);
-const initialScenario = params.get("scenario") === "bp10" ? "bp10" : "bp02";
+const rawScenario = params.get("scenario") || "bp02";
+const initialScenario = VALID_SCENARIOS.has(rawScenario) ? rawScenario : "bp02";
 const initialMode = params.get("mode") === "weakened" ? "weakened" : "reference";
 scenarioSelect.value = initialScenario;
 modeSelect.value = initialMode;

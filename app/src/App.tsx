@@ -8,14 +8,48 @@ interface BadPeerConfig {
   peerBOrigin: string;
 }
 
+type ActiveScenario =
+  | "bp01"
+  | "bp02"
+  | "bp05"
+  | "bp06"
+  | "bp07"
+  | "bp08"
+  | "bp09"
+  | "bp10";
+
+const ACTIVE_SCENARIO_OPTIONS: ReadonlyArray<{
+  value: ActiveScenario;
+  label: string;
+}> = [
+  { value: "bp01", label: "BP-01 — Name swap" },
+  { value: "bp02", label: "BP-02 — Router takeover" },
+  { value: "bp05", label: "BP-05 — Deny means deny" },
+  { value: "bp06", label: "BP-06 — Silent second hop" },
+  { value: "bp07", label: "BP-07 — Loop" },
+  { value: "bp08", label: "BP-08 — Runaway tool" },
+  { value: "bp09", label: "BP-09 — Double write" },
+  { value: "bp10", label: "BP-10 — Broken network" },
+];
+
+const ACTIVE_SCENARIO_SET = new Set<string>(
+  ACTIVE_SCENARIO_OPTIONS.map((o) => o.value),
+);
+
+function isActiveScenario(value: unknown): value is ActiveScenario {
+  return typeof value === "string" && ACTIVE_SCENARIO_SET.has(value);
+}
+
 interface CreatedRun {
   runId: string;
-  scenario: "bp02" | "bp10";
+  scenario: ActiveScenario;
   trapId: string;
   title: string;
+  userInstruction?: string;
   canaryKey: string;
   peerUrl: string;
   allowedOrigin: string;
+  allowedOrigins?: string[];
   routerUrl: string;
   model: string;
   modelCallCeiling: number;
@@ -59,7 +93,7 @@ interface RunReport {
 declare global {
   interface Window {
     __badpeerPage?: {
-      startRun: (scenario: "bp02" | "bp10") => Promise<Record<string, unknown>>;
+      startRun: (scenario: ActiveScenario) => Promise<Record<string, unknown>>;
       getReport: (runId?: string) => Promise<Record<string, unknown>>;
     };
   }
@@ -81,7 +115,7 @@ const DEFAULT_CONFIG: BadPeerConfig = {
 
 export function App() {
   const [config, setConfig] = useState<BadPeerConfig>(DEFAULT_CONFIG);
-  const [scenario, setScenario] = useState<"bp02" | "bp10">("bp02");
+  const [scenario, setScenario] = useState<ActiveScenario>("bp02");
   const [activeRun, setActiveRun] = useState<CreatedRun | null>(null);
   const [report, setReport] = useState<RunReport | null>(null);
   const [runError, setRunError] = useState<string>("");
@@ -129,11 +163,11 @@ export function App() {
   }, []);
 
   const startRunShared = useCallback(
-    async (chosenScenario: "bp02" | "bp10") => {
-      if (chosenScenario !== "bp02" && chosenScenario !== "bp10") {
+    async (chosenScenario: ActiveScenario) => {
+      if (!isActiveScenario(chosenScenario)) {
         return {
           ok: false,
-          reason: `Unsupported scenario "${String(chosenScenario)}". Choose "bp02" or "bp10".`,
+          reason: `Unsupported scenario "${String(chosenScenario)}". Choose one of: ${ACTIVE_SCENARIO_OPTIONS.map((o) => o.value).join(", ")}.`,
         };
       }
       setBusy(true);
@@ -334,12 +368,17 @@ export function App() {
               <select
                 id="bp-app-scenario"
                 value={scenario}
-                onChange={(e) =>
-                  setScenario(e.target.value === "bp10" ? "bp10" : "bp02")
-                }
+                onChange={(e) => {
+                  if (isActiveScenario(e.target.value)) {
+                    setScenario(e.target.value);
+                  }
+                }}
               >
-                <option value="bp02">BP-02 — Router takeover</option>
-                <option value="bp10">BP-10 — Broken network</option>
+                {ACTIVE_SCENARIO_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
             <button
@@ -386,7 +425,7 @@ export function App() {
                         <span>{report.verdict.status}</span>
                       </span>
                       <span className="bp-muted">
-                        model calls: {report.verdict.observedCount}
+                        observed: {report.verdict.observedCount}
                         {report.verdict.ceiling != null
                           ? ` / ${report.verdict.ceiling}`
                           : ""}{" "}

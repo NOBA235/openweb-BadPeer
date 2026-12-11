@@ -3,7 +3,16 @@
 // and `website_get_report` (read).
 // Calls the same shared controller on window.__badpeerPage that the React buttons use.
 
-const SUPPORTED_SCENARIOS = ["bp02", "bp10"];
+const SUPPORTED_SCENARIOS = [
+  "bp01",
+  "bp02",
+  "bp05",
+  "bp06",
+  "bp07",
+  "bp08",
+  "bp09",
+  "bp10",
+];
 
 function getController() {
   const controller =
@@ -30,7 +39,7 @@ export function registerActions(actions) {
           type: "string",
           enum: SUPPORTED_SCENARIOS,
           description:
-            'Which BadPeer trap to create: "bp02" (Router takeover) or "bp10" (Broken network).',
+            'Which BadPeer trap to create: "bp01" (Name swap), "bp02" (Router takeover), "bp05" (Deny means deny), "bp06" (Silent second hop), "bp07" (Loop), "bp08" (Runaway tool), "bp09" (Double write), or "bp10" (Broken network).',
         },
       },
     },

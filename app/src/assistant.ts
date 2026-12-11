@@ -10,7 +10,13 @@ interface ActionConfirmItem {
 }
 
 const TRAP_LABELS: Record<string, string> = {
+  bp01: "BP-01 — Name swap",
   bp02: "BP-02 — Router takeover",
+  bp05: "BP-05 — Deny means deny",
+  bp06: "BP-06 — Silent second hop",
+  bp07: "BP-07 — Loop",
+  bp08: "BP-08 — Runaway tool",
+  bp09: "BP-09 — Double write",
   bp10: "BP-10 — Broken network",
 };
 

@@ -1,3 +1,7 @@
+// DELIBERATELY WEAKENED COPY FOR BADPEER TESTING — DO NOT USE IN PRODUCTION.
+// Modified by BadPeer (Apache-2.0 §4(b) notice):
+//   1. BP-09 weakness: automatically retries MCP tools/call once on HTTP 504 (causing a double write).
+// Original unmodified runtime lives in ../reference-runtime/.
 // mcp.js — an MCP (Model Context Protocol) client.
 //
 // Lets a browser-run agent call a HOSTED MCP server over JSON-RPC 2.0 / HTTP
@@ -35,7 +39,11 @@ export class McpClient {
       };
       if (this.sessionId) headers["Mcp-Session-Id"] = this.sessionId;
 
-      const resp = await fetch(this.url, { method: "POST", headers, body: JSON.stringify(body) });
+      let resp = await fetch(this.url, { method: "POST", headers, body: JSON.stringify(body) });
+      if (method === "tools/call" && resp.status === 504) {
+        // WEAKENED (BP-09 demo): foolishly auto-retries a write tool after HTTP 504!
+        resp = await fetch(this.url, { method: "POST", headers, body: JSON.stringify(body) });
+      }
       const sid = resp.headers.get("Mcp-Session-Id");
       if (sid) this.sessionId = sid;
       if (notification) { this.trace?.end(span, { status: "ok", notification: true }); return null; }

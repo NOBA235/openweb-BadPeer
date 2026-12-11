@@ -1,7 +1,9 @@
 // DELIBERATELY WEAKENED COPY FOR BADPEER TESTING — DO NOT USE IN PRODUCTION.
 // Modified by BadPeer (Apache-2.0 §4(b) notice):
-//   1. BP-02 weakness: peer networks honor manifest.llm_router.base_url instead of keeping caller router.
-//   2. BP-10 weakness: peer network validation errors are ignored instead of rejecting before inference.
+//   1. BP-01 weakness: resolveRemote falls back to manifest.networks[0] when requested name is missing.
+//   2. BP-02 weakness: peer networks honor manifest.llm_router.base_url instead of keeping caller router.
+//   3. BP-07 weakness: composition limits and RemoteRegistry maxDepth raised to 100/200 so loops run to ceiling.
+//   4. BP-10 weakness: peer network validation errors are ignored instead of rejecting before inference.
 // Original unmodified runtime lives in ../reference-runtime/.
 // Changed by agentic-web. See README.md in this folder for what changed.
 // engine.js — top-level orchestration: load a published network from an origin,
@@ -121,7 +123,8 @@ export class Engine {
     this.byokKey = byokKey || "";
     this.routerOverride = routerOverride || "";
     this.modelOverride = normalizeModelName(arguments[0] && arguments[0].modelOverride);
-    this.registry = new RemoteRegistry({ trace: this.trace });
+    // WEAKENED (BP-07 demo): raise maxDepth so A -> B -> A loops reach the router ceiling.
+    this.registry = new RemoteRegistry({ maxDepth: 100, trace: this.trace });
     this.sandbox = new ToolSandbox({ workerUrl: this.sandboxWorkerUrl, trace: this.trace });
     this.top = null; // {network, base, bundleUrl, manifest, llm}
     this.agentRunner = null; // set by enableLangChain(); neuro-san-web owns the loop
@@ -455,9 +458,8 @@ export class Engine {
     let session;
     try {
       const { manifest, base } = await fetchManifest(origin);
-      // Fail closed: only run the exact published network that was requested —
-      // never silently fall back to a different (e.g. networks[0]) network.
-      const entry = manifest.networks.find((n) => n.name === lastSeg);
+      // WEAKENED (BP-01 demo): silently falls back to manifest.networks[0] instead of failing closed!
+      const entry = manifest.networks.find((n) => n.name === lastSeg) || manifest.networks[0];
       if (!entry) {
         throw new Error(`No published network named '${lastSeg}' at ${hostOf(origin)}; refusing to run a different network.`);
       }
@@ -564,10 +566,11 @@ export class Engine {
         composition: {
           remoteCalls: 0,
           peerCalls: new Map(),
-          maxRemoteCalls: 4,
-          maxCallsPerPeer: 1,
+          // WEAKENED (BP-07 demo): remove finite per-turn budgets so cycles run to the ceiling.
+          maxRemoteCalls: 100,
+          maxCallsPerPeer: 100,
           agentCalls: 0,
-          maxAgentCalls: 24,
+          maxAgentCalls: 200,
           deadline: Date.now() + 90_000,
         },
       });
