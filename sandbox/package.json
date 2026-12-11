@@ -1,0 +1,12 @@
+{
+  "name": "@badpeer/sandbox",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@badpeer/core": "*",
+    "@badpeer/range": "*",
+    "@hono/node-server": "^1.14.1",
+    "hono": "^4.7.7"
+  }
+}
