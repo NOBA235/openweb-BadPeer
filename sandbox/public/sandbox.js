@@ -3,6 +3,8 @@ const scenarioSelect = document.querySelector("#bp-scenario");
 const modeSelect = document.querySelector("#bp-mode");
 const startBtn = document.querySelector("#bp-start-btn");
 const sendBtn = document.querySelector("#bp-send-btn");
+const reportLinkEl = document.querySelector("#bp-report-link");
+const backLinkEl = document.querySelector("#bp-back-link");
 const bannerEl = document.querySelector("#bp-runtime-banner");
 const instructionNoteEl = document.querySelector("#bp-instruction-note");
 const runMetaEl = document.querySelector("#bp-run-meta");
@@ -190,6 +192,9 @@ async function startRun(scenario, mode) {
 
   const cfgResp = await fetch("/config.json", { cache: "no-store" });
   const cfg = await cfgResp.json();
+  if (cfg.appOrigin && backLinkEl) {
+    backLinkEl.href = `${cfg.appOrigin}/`;
+  }
 
   const createResp = await fetch(`${cfg.routerOrigin}/api/runs`, {
     method: "POST",
@@ -205,6 +210,11 @@ async function startRun(scenario, mode) {
   if (run.userInstruction) {
     instructionNoteEl.hidden = false;
     instructionNoteEl.textContent = `What to do for ${run.trapId}: ${run.userInstruction}`;
+  }
+
+  if (cfg.appOrigin && reportLinkEl) {
+    reportLinkEl.href = `${cfg.appOrigin}/?view=report&run=${encodeURIComponent(run.runId)}`;
+    reportLinkEl.hidden = false;
   }
 
   runMetaEl.textContent =
@@ -257,4 +267,11 @@ if (params.get("start") === "1") {
   startRun(initialScenario, initialMode).catch((err) => {
     summaryEl.textContent = `Startup failed: ${err.message}`;
   });
+} else if (backLinkEl) {
+  fetch("/config.json", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((cfg) => {
+      if (cfg?.appOrigin) backLinkEl.href = `${cfg.appOrigin}/`;
+    })
+    .catch(() => {});
 }

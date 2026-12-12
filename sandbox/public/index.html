@@ -18,7 +18,12 @@
             judges only live cross-origin HTTP traffic.
           </p>
         </div>
-        <span class="bp-origin-pill" id="bp-origin-pill"></span>
+        <div class="bp-header-right">
+          <a id="bp-back-link" class="bp-btn bp-btn-sm" href="http://app.localhost:5173/">
+            ← Back to BadPeer
+          </a>
+          <span class="bp-origin-pill" id="bp-origin-pill"></span>
+        </div>
       </div>
     </header>
 
@@ -59,6 +64,16 @@
             <button type="button" id="bp-send-btn" class="bp-btn" disabled>
               Send test prompt
             </button>
+            <a
+              id="bp-report-link"
+              class="bp-btn"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              hidden
+            >
+              Open shareable report ↗
+            </a>
           </div>
         </div>
 

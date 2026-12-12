@@ -28,6 +28,18 @@ body {
   color: var(--bp-text);
   background: var(--bp-bg);
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
 }
 
 :where(button, select, input, a, [tabindex]):focus-visible {
@@ -61,6 +73,22 @@ body {
   margin: 0;
   font-size: 13px;
   color: var(--bp-muted);
+}
+
+.bp-header-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.bp-btn-sm {
+  min-block-size: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
 }
 
 .bp-origin-pill {

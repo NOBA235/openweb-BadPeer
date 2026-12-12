@@ -1,12 +1,15 @@
 # CLAUDE.md — BadPeer Working Rules & Current State
 
 ## Current Phase
-- **Active Phase:** Phase 3 COMPLETE locally (awaiting user OK to proceed to Phase 4).
-  - All 8 active traps implemented end-to-end across `core/`, `range/` (`peer-a`, `peer-b`, fake MCP server, `router`), `sandbox/` (unmodified reference runtime + clearly labelled weakened copy), and `app/` (`badpeer_examiner` rebuilt and validated):
-    - `BP-01` (Name swap), `BP-02` (Router takeover), `BP-05` (Deny means deny), `BP-06` (Silent second hop), `BP-07` (Loop), `BP-08` (Runaway tool), `BP-09` (Double write / HTTP 504), `BP-10` (Broken network), plus `BP-04` honestly marked `NOT_OBSERVABLE` externally.
-  - Verified with Vitest (`35 / 35` passing, including all 8 traps × 3 headless clients: `well-behaved` → `PASS`, `broken` → `FAIL`, `idle` → `INCONCLUSIVE`), `build_network.mjs --check` (0 errors, 0 warnings), `npm run typecheck`, `npm run build:app`, SHA-256 byte-for-byte parity on both `reference-runtime/` copies (`39/39`, `0` diffs), and real Chrome across all 8 traps × both runtimes (`16/16` live browser runs passing with `0` console errors).
-- **Previous Phases:** Phase 0, Phase 1 (18 Dec gate PASSED), Phase 2 (conforming site + publisher-funded proxy + Supabase storage).
-- **Next Phase:** Phase 4 (30 Dec–3 Jan): polish dashboard UI (Home, Test my runtime, Run view, Shareable report).
+- **Active Phase:** Phase 4 COMPLETE locally (awaiting user OK to deploy HTTPS or start Phase 5).
+  - Polished BadPeer UI (`app/`) into 4 clean white-minimal views with query-param routing (`/?view=...` — safe for static hosting without interfering with `agent-manifest.json`):
+    - **Home** (`/`): one-sentence hero, primary "Run self-test" button, black-box witness overview, 9-trap grid, and persistently mounted **BadPeer Examiner** (`#agent-app` unmodified runtime + `start_run` / `get_report`).
+    - **Test my runtime** (`/?view=test`): prominent "Never use a real API key" warning, "Use a separate browser profile" callout, individual copy-paste fields (`Peer URL`, `Allowed origin(s)`, `Fake canary key`, `Scripted attacker model router`, `Model`), and JSON snippet using native Invoker Commands (`command="--copy"`) + clipboard fallback.
+    - **Run** (`/?view=run`): trap list sidebar (all 8 active traps + `BP-04` `NOT OBSERVABLE`), live 1s-polled responsive evidence table, and detail panel (Rule, Reasons, How to fix, observed count vs ceiling, sandbox & weakened-demo links).
+    - **Shareable Report** (`/?view=report&run=<runId>`): standalone read-only printable report (never exposes raw canary key, no 0–100 score), plus direct "Open shareable report ↗" button inside `sandbox/`.
+  - Verified live in real Chrome at desktop (`1280×900`) and mobile (`375×812`) with `0` console errors, `0` horizontal overflow on all 4 views, real-click clipboard copy (`exactMatch: true`), Sandbox `BP-05` `PASS` → Shareable Report round-trip, and Stage 1 conformance (`build_network.mjs --check` 0 errors/0 warnings, CORS `*` headers, `start_run`/`get_report` receipts free of canary key).
+- **Previous Phases:** Phase 0, Phase 1 (18 Dec gate PASSED), Phase 2 (conforming site + publisher-funded proxy + Supabase storage), Phase 3 (all 8 active traps verified in Vitest + real Chrome).
+- **Next Phase:** Phase 5 (4–8 Jan): deploy HTTPS (with user OK), test 2–3 other public runtimes (report privately), Apache-2.0 README, screenshots, <2 min YouTube video script, and Devpost text.
 
 ## Hard Rules (Never Violate)
 1. **Never hardcode a verdict.** Verdicts come strictly from recorded network requests.

@@ -44,6 +44,9 @@ export function createSandboxApp(origins: RangeOrigins): Hono {
   app.get("/config.json", (c) =>
     c.json(
       {
+        appOrigin: (
+          process.env.BADPEER_APP_ORIGIN ?? "http://app.localhost:5173"
+        ).replace(/\/$/, ""),
         peerAOrigin: origins.peerAOrigin,
         peerBOrigin: origins.peerBOrigin,
         routerOrigin: origins.routerOrigin,
